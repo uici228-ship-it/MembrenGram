@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Иконки, которые плагины exteraGram берут по имени. Сжатие ресурсов иначе их выкинет. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/msg_*,@drawable/menu_*,@drawable/chats_archive,@drawable/filled_giveaway_premium,@drawable/floating_pencil,@drawable/ghost,@drawable/ic_ab_other,@drawable/outline_header_search,@raw/forward,@string/CopyPhoto,@string/PhotoCopied" />

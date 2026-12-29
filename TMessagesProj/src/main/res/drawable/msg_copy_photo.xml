@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Есть у exteraGram, у телеграма нет: их плагины берут иконку по имени. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/msg_copy" />
+</layer-list>
