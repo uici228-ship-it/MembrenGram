@@ -1,0 +1,215 @@
+apply plugin: 'com.android.application'
+apply plugin: 'org.telegram.build-app-plugin'
+// Питон для плагинов. Ставится только в этой сборке: остальные варианты
+// приложения тащить с собой движок питона незачем.
+apply plugin: 'com.chaquo.python'
+
+repositories {
+    mavenCentral()
+    google()
+}
+
+configurations {
+    compile.exclude module: 'support-v4'
+}
+
+configurations.all {
+    exclude group: 'com.google.firebase', module: 'firebase-core'
+    exclude group: 'androidx.recyclerview', module: 'recyclerview'
+}
+
+dependencies {
+    implementation project(':TMessagesProj')
+    // PyMethodHook экстеры наследует XC_MethodHook, и ему нужен питон рядом
+    implementation 'top.canyie.pine:xposed:0.2.0'
+    implementation 'androidx.fragment:fragment:1.8.9'
+    implementation 'androidx.core:core:1.16.0'
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
+    implementation files('../TMessagesProj/libs/libgsaverification-client.aar')
+}
+
+android {
+    compileSdkVersion 36
+    buildToolsVersion '36.0.0'
+
+    defaultConfig.applicationId = APP_PACKAGE
+
+
+    lintOptions {
+        disable 'MissingTranslation'
+        disable 'ExtraTranslation'
+        disable 'BlockedPrivateApi'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+
+        coreLibraryDesugaringEnabled true
+    }
+
+    androidResources {
+        noCompress += "pack"
+        localeFilters += ["zz"]
+    }
+
+    signingConfigs {
+        debug {
+            storeFile file("../TMessagesProj/config/release.keystore")
+            storePassword RELEASE_STORE_PASSWORD
+            keyAlias RELEASE_KEY_ALIAS
+            keyPassword RELEASE_KEY_PASSWORD
+        }
+
+        release {
+            // Свой ключ Margy Gram лежит только у владельца: путь и пароли в
+            // local.properties, которого нет в git. Без него сборка всё равно
+            // соберётся — открытым ключом телеграма, как раньше, но поверх
+            // настоящей Margy Gram такую уже не поставить. Так и должно быть:
+            // ключ, который есть у всех, позволял кому угодно выпустить
+            // «обновление» и забрать чужую переписку.
+            def own = new Properties()
+            def localFile = rootProject.file("local.properties")
+            if (localFile.exists()) {
+                localFile.withInputStream { own.load(it) }
+            }
+            if (own.getProperty("MARGY_STORE_FILE") != null) {
+                storeFile file(own.getProperty("MARGY_STORE_FILE"))
+                storePassword own.getProperty("MARGY_STORE_PASSWORD")
+                keyAlias own.getProperty("MARGY_KEY_ALIAS")
+                keyPassword own.getProperty("MARGY_KEY_PASSWORD")
+            } else {
+                storeFile file("../TMessagesProj/config/release.keystore")
+                storePassword RELEASE_STORE_PASSWORD
+                keyAlias RELEASE_KEY_ALIAS
+                keyPassword RELEASE_KEY_PASSWORD
+            }
+        }
+    }
+
+    packagingOptions {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
+    buildTypes {
+        debug {
+            debuggable true
+            jniDebuggable true
+            signingConfig signingConfigs.debug
+            applicationIdSuffix ".web"
+            minifyEnabled false
+            multiDexEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../TMessagesProj/proguard-rules.pro'
+            ndk.debugSymbolLevel = 'FULL'
+        }
+        standalone {
+            matchingFallbacks = ['release']
+            debuggable false
+            jniDebuggable false
+            signingConfig signingConfigs.release
+            // Суффикс убран: имя пакета теперь наше целиком, APP_PACKAGE из gradle.properties,
+            // и приписка про веб-версию телеграма к нему не относится.
+            minifyEnabled true
+            shrinkResources true
+            multiDexEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), '../TMessagesProj/proguard-rules.pro'
+            ndk.debugSymbolLevel = 'NONE'
+        }
+    }
+
+    sourceSets.debug {
+        manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_standalone.xml'
+    }
+    sourceSets.standalone {
+        manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_standalone.xml'
+    }
+
+    flavorDimensions "minApi"
+
+    productFlavors {
+        afat {
+            ndk {
+                // Только arm64: библиотека нативную часть под остальные три
+                // больше не собирает, да и телефон у владельца один.
+                abiFilters "arm64-v8a"
+            }
+            ext {
+                abiVersionCode = 9
+            }
+            sourceSets.standalone {
+                manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_standalone.xml'
+            }
+        }
+    }
+
+    defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE)
+
+    applicationVariants.all { variant ->
+        variant.outputs.all { output ->
+            outputFileName = "app.apk"
+            output.versionCodeOverride = defaultConfig.versionCode * 10 + variant.productFlavors.get(0).abiVersionCode
+        }
+    }
+
+    variantFilter { variant ->
+        def names = variant.flavors*.name
+        if (variant.buildType.name != "release" && !names.contains("afat")) {
+            setIgnore(true)
+        }
+    }
+
+    defaultConfig {
+        // Питон только под ту же архитектуру, что и всё остальное.
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+        python {
+            version "3.11"
+            // то, что плагины экстеры ждут готовым: у них это стоит в приложении
+            // pykakasi читает словари обычным путём к файлу: пакету нужно лежать на диске
+            extractPackages "pykakasi"
+            pip {
+                install "packaging"
+                install "typing_extensions"
+                // музыка: поиск и скачивание (SoundCloud, YouTube Music) и чтение японского в текстах песен
+                install "yt-dlp"
+                install "pykakasi"
+            }
+        }
+        minSdkVersion 23
+        targetSdkVersion 36
+        versionName APP_VERSION_NAME
+        ndkVersion "27.2.12479018"
+
+        multiDexEnabled true
+
+        vectorDrawables.generatedDensities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi']
+
+        externalNativeBuild {
+            cmake {
+                version '3.22.1'
+                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-23' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+                targets 'tmessages.49'
+            }
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+    namespace 'org.telegram.messenger.web'
+
+    lintOptions {
+        checkReleaseBuilds false
+    }
+}
+
+// Плагин отключён вместе со сменой имени пакета. Лежащий в исходниках
+// google-services.json описывает firebase-проект самого телеграма, и наш
+// пакет в нём не значится — сборка на этом и падала. Дописывать себя в чужой
+// проект я не стал: это их облако, а не наше. Цена решения честная: пуши в
+// фоне работать не будут, пока у форка нет своего файла google-services.json.
+// Как только он появится — вернуть эту строку и положить файл рядом.
+// apply plugin: 'com.google.gms.google-services'
