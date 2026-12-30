@@ -18,6 +18,8 @@ jobs:
           submodules: recursive
           fetch-depth: 1
 
+      - name: Unpack changes
+        run: unzip -o MembrenGram-changed.zip
       - name: Free disk space
         run: |
           sudo rm -rf /usr/share/dotnet /usr/share/swift /opt/ghc /opt/hostedtoolcache/CodeQL \
