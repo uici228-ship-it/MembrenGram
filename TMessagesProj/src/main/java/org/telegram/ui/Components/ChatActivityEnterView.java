@@ -7271,7 +7271,30 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
     }
 
+    private boolean coolDownPassed;
+
     protected boolean sendMessageInternal(boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars, boolean allowConfirm) {
+        if (messageEditText != null && !coolDownPassed && editingMessageObject == null && messageEditText.getText() != null) {
+            final String typed = messageEditText.getText().toString();
+            final String changed = org.telegram.messenger.MGram.applyPlugins(typed);
+            // применяем один раз: не добавляем подпись повторно после диалога подтверждения
+            if (allowConfirm && !changed.equals(typed)) {
+                messageEditText.setText(changed);
+            }
+        }
+        if (allowConfirm && !coolDownPassed && messageEditText != null && org.telegram.messenger.CoolDown.looksHeated(messageEditText.getText())) {
+            new org.telegram.ui.ActionBar.AlertDialog.Builder(getContext())
+                    .setTitle("Остынь")
+                    .setMessage("Похоже, сообщение написано на эмоциях. Точно отправить?")
+                    .setPositiveButton("Отправить", (d, w) -> {
+                        coolDownPassed = true;
+                        sendMessageInternal(notify, scheduleDate, scheduleRepeatPeriod, payStars, true);
+                        coolDownPassed = false;
+                    })
+                    .setNegativeButton("Исправить", null)
+                    .show();
+            return false;
+        }
         final boolean allowConfirmFinal = allowConfirm && !animatorEphemeralMessageVisibility.getValue();
 
         final Runnable send = () -> {

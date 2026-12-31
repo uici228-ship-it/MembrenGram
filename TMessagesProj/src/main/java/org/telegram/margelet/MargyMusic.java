@@ -70,7 +70,7 @@ public final class MargyMusic {
     }
 
     public static boolean musicTab() {
-        return MargeletConfig.prefs().getBoolean("music_tab", true);
+        return MargeletConfig.prefs().getBoolean("music_tab", false);
     }
 
     public static void setMusicTab(boolean on) {

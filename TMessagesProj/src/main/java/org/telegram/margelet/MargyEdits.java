@@ -29,7 +29,7 @@ public final class MargyEdits {
     private static final int MOST = 30;
 
     public static boolean enabled() {
-        return MargeletConfig.prefs().getBoolean("edit_history", true);
+        return MargeletConfig.prefs().getBoolean("edit_history", false);
     }
 
     public static void setEnabled(boolean on) {

@@ -327,6 +327,13 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         if (!AndroidUtilities.isSafeToShow(getContext())) return;
         dismissed = false;
         super.show();
+        // Membren Gram: матовое стекло позади окна (Android 12+)
+        if (android.os.Build.VERSION.SDK_INT >= 31 && getWindow() != null) {
+            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+            android.view.WindowManager.LayoutParams glass = getWindow().getAttributes();
+            glass.setBlurBehindRadius(48);
+            getWindow().setAttributes(glass);
+        }
         if (progressViewContainer != null && progressViewStyle == ALERT_TYPE_SPINNER) {
             progressViewContainer.setScaleX(0);
             progressViewContainer.setScaleY(0);

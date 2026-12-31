@@ -1570,6 +1570,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 drawMargeletGradient(canvas, y1);
                 drawMargeletBanner(canvas, y1);
+                if (userId != 0 && userId == getUserConfig().getClientUserId()) {
+                    org.telegram.messenger.MGram.drawBanner(canvas, getMeasuredWidth(), y1);
+                }
                 if (hasEmoji) {
                     final float loadedScale = emojiLoadedT.set(isEmojiLoaded());
                     boolean shoudIgnore = openAnimationInProgress && playProfileAnimation == 2;
@@ -6692,7 +6695,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 return dp(needInsetForStories() ? 24 : 38);
             }
         }
-        return dp(50);
+        return dp(org.telegram.messenger.MGram.avatarRadiusDp());
     }
 
     private void updateTtlIcon() {

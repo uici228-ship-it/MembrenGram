@@ -58,7 +58,7 @@ public final class MargyOtherGram {
     private static boolean flushPosted;
 
     public static boolean enabled() {
-        return MargeletConfig.prefs().getBoolean("othergram_badges", true);
+        return MargeletConfig.prefs().getBoolean("othergram_badges", false);
     }
 
     public static void setEnabled(boolean on) {

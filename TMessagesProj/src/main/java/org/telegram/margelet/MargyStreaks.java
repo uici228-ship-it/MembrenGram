@@ -72,7 +72,7 @@ public final class MargyStreaks implements NotificationCenter.NotificationCenter
     // ---------------------------------------------------------------- настройки
 
     public static boolean flamesEnabled() {
-        return MargeletConfig.prefs().getBoolean("streak_flames", true);
+        return MargeletConfig.prefs().getBoolean("streak_flames", false);
     }
 
     public static void setFlamesEnabled(boolean on) {
@@ -81,7 +81,7 @@ public final class MargyStreaks implements NotificationCenter.NotificationCenter
     }
 
     public static boolean petEnabled() {
-        return MargeletConfig.prefs().getBoolean("streak_pet", true);
+        return MargeletConfig.prefs().getBoolean("streak_pet", false);
     }
 
     public static void setPetEnabled(boolean on) {

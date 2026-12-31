@@ -17,7 +17,7 @@ public class MargeletConfig {
     public static final int INPUT_LINES_DEFAULT = 6;
     public static final float INPUT_TEXT_SIZE_DEFAULT = 18f;
 
-    public static final String APP_NAME = "Membren Gram";
+    public static final String APP_NAME = "MGram";
 
     /**
      * Номер этой сборки. По нему клиент понимает, что на гитхабе лежит версия
@@ -224,7 +224,7 @@ public class MargeletConfig {
 
     /** Показывать баннеры за аватарками. */
     public static boolean bannersEnabled() {
-        return prefs().getBoolean("profile_banners", true);
+        return prefs().getBoolean("profile_banners", false);
     }
 
     public static void setBannersEnabled(boolean on) {
@@ -233,7 +233,7 @@ public class MargeletConfig {
 
     /** Показывать чужие градиенты профиля. */
     public static boolean gradientsEnabled() {
-        return prefs().getBoolean("profile_gradients", true);
+        return prefs().getBoolean("profile_gradients", false);
     }
 
     public static void setGradientsEnabled(boolean on) {
@@ -242,7 +242,7 @@ public class MargeletConfig {
 
     /** Показывать стены в профилях. */
     public static boolean wallEnabled() {
-        return prefs().getBoolean("profile_wall", true);
+        return prefs().getBoolean("profile_wall", false);
     }
 
     public static void setWallEnabled(boolean on) {
@@ -251,7 +251,7 @@ public class MargeletConfig {
 
     /** Премиум-значки без премиума: видны только в форке. */
     public static boolean freeEmoji() {
-        return prefs().getBoolean("free_emoji", true);
+        return prefs().getBoolean("free_emoji", false);
     }
 
     public static void setFreeEmoji(boolean on) {
@@ -268,7 +268,7 @@ public class MargeletConfig {
 
     /** Пункт «Копировать с оформлением» в меню сообщения. */
     public static boolean copyFormatting() {
-        return prefs().getBoolean("copy_formatting", true);
+        return prefs().getBoolean("copy_formatting", false);
     }
 
     public static void setCopyFormatting(boolean on) {
@@ -286,7 +286,7 @@ public class MargeletConfig {
 
     /** Скриншоты где угодно: каналы с запретом пересылки, секретные чаты, исчезающие фото. */
     public static boolean anyScreenshots() {
-        return prefs().getBoolean("any_screenshots", true);
+        return prefs().getBoolean("any_screenshots", false);
     }
 
     public static void setAnyScreenshots(boolean on) {
@@ -295,7 +295,7 @@ public class MargeletConfig {
 
     /** Значки форка у имён. Включены по умолчанию: без них форк выглядит чужим. */
     public static boolean badgesEnabled() {
-        return prefs().getBoolean("badges", true);
+        return prefs().getBoolean("badges", false);
     }
 
     public static void setBadgesEnabled(boolean on) {
@@ -304,7 +304,7 @@ public class MargeletConfig {
 
     /** Показывать айди в профилях людей, групп, каналов и ботов. */
     public static boolean showIds() {
-        return prefs().getBoolean("show_ids", true);
+        return prefs().getBoolean("show_ids", false);
     }
 
     public static void setShowIds(boolean on) {
@@ -429,7 +429,7 @@ public class MargeletConfig {
 
     /** Мяуканье по нажатию на название — можно выключить совсем. */
     public static boolean meowEnabled() {
-        return prefs().getBoolean("meow_enabled", true);
+        return prefs().getBoolean("meow_enabled", false);
     }
 
     public static void setMeowEnabled(boolean enabled) {

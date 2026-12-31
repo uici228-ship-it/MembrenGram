@@ -178,13 +178,12 @@ public class MargeletSettingsActivity extends UniversalFragment {
         items.add(MargyRowCell.Factory.of(ID_PLUGINS, R.drawable.margy_ic_extension, s(R.string.MargeletPlugins), s(R.string.MargyPluginsShort)));
         items.add(UItem.asShadow(null));
         // плашка «Значок саппортера»: перед «О Margy Gram», закрывается до перезапуска
-        if (!badgeOfferClosed && getContext() != null) {
+        if (false) {
             items.add(UItem.asCustom(badgeOffer(getContext())));
             items.add(UItem.asShadow(null));
         }
         items.add(MargyRowCell.Factory.of(ID_UPDATES, R.drawable.margy_ic_info, s(R.string.MargySecAbout),
                 LocaleController.formatString(R.string.MargySecAboutShort, MargeletConfig.shownVersion())));
-        items.add(MargyRowCell.Factory.of(ID_DONATE, R.drawable.margy_ic_volunteer_activism, s(R.string.MargeletDonate), s(R.string.MargyDonateShort)));
         items.add(UItem.asShadow(null));
     }
 

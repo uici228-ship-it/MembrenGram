@@ -35,7 +35,7 @@ public class MargyDeleted {
     private static final HashMap<String, HashSet<Integer>> cache = new HashMap<>();
 
     public static boolean enabled() {
-        return MargeletConfig.prefs().getBoolean("save_deleted", true);
+        return MargeletConfig.prefs().getBoolean("save_deleted", false);
     }
 
     public static void setEnabled(boolean on) {
