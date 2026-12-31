@@ -1,9 +1,19 @@
 package org.telegram.ui;
 
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.util.TypedValue;
 import android.view.Gravity;
-import org.telegram.messenger.AndroidUtilities;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.TextView;
+
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.margelet.GlassStyle;
+import org.telegram.margelet.MargeletBanner;
+import org.telegram.margelet.MargeletTheme;
 
 import org.telegram.margelet.MargeletConfig;
 import org.telegram.margelet.MargeletFonts;
@@ -71,6 +81,13 @@ public class MargeletSettingsActivity extends UniversalFragment {
     private static final int ID_DONATE = 66;
     private static final int ID_SOURCE = 67;
 
+    private static final int ID_GLASS = 90;
+    private static final int ID_SPIN3D = 91;
+    private static final int ID_ACCENT = 92;
+    private static final int ID_FREE_EMOJI = 93;
+    private static final int ID_ANY_SHOTS = 94;
+    private static final int ID_BANNER_CACHE = 95;
+
     // категории: корень показывает их списком, каждая открывается этим же классом
     private static final int CAT_ROOT = 0;
     private static final int CAT_LOOK = 1;
@@ -78,13 +95,14 @@ public class MargeletSettingsActivity extends UniversalFragment {
     private static final int CAT_PROFILE = 3;
     private static final int CAT_PRIVACY = 4;
     private static final int CAT_ABOUT = 5;
+    private static final int CAT_EXTRAS = 6;
     private static final int ID_CAT = 70;
     private static final int ID_MESSAGES = 80;
     private static final int ID_PROFILE = 81;
     private static final int ID_PRIVACY = 82;
 
     private final int category;
-    private FrameLayout header;
+    private MgHeader rootHeader;
     private MargyShapePicker shapePicker;
     private MargyChatPreview chat;
 
@@ -104,6 +122,7 @@ public class MargeletSettingsActivity extends UniversalFragment {
             case CAT_PROFILE: return s(R.string.MargySecProfile);
             case CAT_PRIVACY: return s(R.string.MargySecPrivacy);
             case CAT_ABOUT: return s(R.string.MargySecAbout);
+            case CAT_EXTRAS: return s(R.string.MargySecExtras);
         }
         return MargeletConfig.APP_NAME;
     }
@@ -158,18 +177,34 @@ public class MargeletSettingsActivity extends UniversalFragment {
                 items.add(MargyRowCell.Factory.check(ID_MUSIC_TAB, R.drawable.margy_ic_library_music, s(R.string.MargyMusicTab), s(R.string.MargyMusicTabShort), org.telegram.margelet.MargyMusic.musicTab()));
                 items.add(UItem.asShadow(null));
                 return;
+            case CAT_EXTRAS:
+                items.add(UItem.asHeader(s(R.string.MargyGroupStyle)));
+                items.add(MargyRowCell.Factory.check(ID_GLASS, R.drawable.margy_ic_blur_on,
+                        s(R.string.MargyGlass), s(R.string.MargyGlassShort), MargeletConfig.liquidGlass()));
+                items.add(MargyRowCell.Factory.check(ID_SPIN3D, R.drawable.margy_ic_restart_alt,
+                        s(R.string.MargySpin3d), s(R.string.MargySpin3dShort), MargeletConfig.spin3d()));
+                items.add(MargyRowCell.Factory.of(ID_ACCENT, R.drawable.margy_ic_palette,
+                        s(R.string.MargyAccent), MargeletTheme.accentName(MargeletConfig.accentId())));
+                items.add(UItem.asShadow(null));
+                items.add(UItem.asHeader(s(R.string.MargyGroupFeatures)));
+                items.add(MargyRowCell.Factory.check(ID_FREE_EMOJI, R.drawable.margy_ic_egg,
+                        s(R.string.MargeletFreeEmoji), s(R.string.MargeletFreeEmojiAbout), MargeletConfig.freeEmoji()));
+                items.add(MargyRowCell.Factory.check(ID_ANY_SHOTS, R.drawable.margy_ic_visibility,
+                        s(R.string.MargyAnyScreenshots), s(R.string.MargyAnyScreenshotsInfo), MargeletConfig.anyScreenshots()));
+                items.add(MargyRowCell.Factory.of(ID_BANNER_CACHE, R.drawable.margy_ic_delete,
+                        s(R.string.MargyBannerCache), s(R.string.MargyBannerCacheShort)));
+                items.add(UItem.asShadow(s(R.string.MargyExtrasAbout)));
+                return;
         }
 
-        if (header == null && getContext() != null) {
-            header = new FrameLayout(getContext());
-            // Значок сидит в своём квадрате, а не во всю ширину строки: тогда
-            // список тянется пальцем везде, кроме самого значка.
-            header.addView(new MargeletPlane3D(getContext()),
-                    LayoutHelper.createFrame(150, 150, Gravity.CENTER));
+        if (rootHeader == null && getContext() != null) {
+            rootHeader = new MgHeader(getContext());
         }
-        if (header != null) {
-            items.add(UItem.asCustomShadow(header, 168));
+        if (rootHeader != null) {
+            items.add(UItem.asCustomShadow(rootHeader, 224));
         }
+        items.add(MargyRowCell.Factory.of(ID_CAT + CAT_EXTRAS, R.drawable.margy_ic_blur_on,
+                s(R.string.MargySecExtras), s(R.string.MargySecExtrasShort)));
         items.add(MargyRowCell.Factory.of(ID_CAT + CAT_LOOK, R.drawable.margy_ic_palette, s(R.string.MargySecLook), s(R.string.MargySecLookShort)));
         items.add(MargyRowCell.Factory.of(ID_MESSAGES, R.drawable.margy_ic_format_paint, s(R.string.MargySecMessages), s(R.string.MargySecMessagesShort)));
         items.add(MargyRowCell.Factory.of(ID_CAT + CAT_CHATS, R.drawable.margy_ic_chat_bubble, s(R.string.MargySecChats), s(R.string.MargySecChatsShort)));
@@ -269,7 +304,7 @@ public class MargeletSettingsActivity extends UniversalFragment {
 
     @Override
     public View createView(android.content.Context context) {
-        header = null;      // прошлый экран уносит с собой своё окно
+        rootHeader = null;      // прошлый экран уносит с собой своё окно
         badgeOfferView = null;
         chat = null;
         final View view = super.createView(context);
@@ -313,7 +348,7 @@ public class MargeletSettingsActivity extends UniversalFragment {
             presentFragment(new MargeletStreamerActivity());
             return;
         }
-        if (item.id > ID_CAT && item.id <= ID_CAT + CAT_ABOUT) {
+        if (item.id > ID_CAT && item.id <= ID_CAT + CAT_EXTRAS) {
             presentFragment(new MargeletSettingsActivity(item.id - ID_CAT));
             return;
         }
@@ -423,6 +458,114 @@ public class MargeletSettingsActivity extends UniversalFragment {
             case ID_SOURCE:
                 Browser.openUrl(getContext(), MargeletConfig.SOURCE_URL);
                 break;
+            case ID_GLASS:
+                MargeletConfig.setLiquidGlass(!MargeletConfig.liquidGlass());
+                toggled(view, MargeletConfig.liquidGlass());
+                if (rootHeader != null) {
+                    rootHeader.invalidate();
+                }
+                if (listView != null) {
+                    listView.invalidate();
+                }
+                if (parentLayout != null) {
+                    parentLayout.rebuildAllFragmentViews(false, false);
+                }
+                break;
+            case ID_SPIN3D:
+                MargeletConfig.setSpin3d(!MargeletConfig.spin3d());
+                toggled(view, MargeletConfig.spin3d());
+                if (rootHeader != null) {
+                    rootHeader.plane.setAutoSpin(MargeletConfig.spin3d());
+                }
+                break;
+            case ID_ACCENT:
+                showAccentPicker();
+                break;
+            case ID_FREE_EMOJI:
+                MargeletConfig.setFreeEmoji(!MargeletConfig.freeEmoji());
+                toggled(view, MargeletConfig.freeEmoji());
+                break;
+            case ID_ANY_SHOTS:
+                MargeletConfig.setAnyScreenshots(!MargeletConfig.anyScreenshots());
+                toggled(view, MargeletConfig.anyScreenshots());
+                break;
+            case ID_BANNER_CACHE:
+                MargeletBanner.clearCache();
+                org.telegram.ui.Components.BulletinFactory.of(this)
+                        .createSimpleBulletin(R.raw.info, s(R.string.MargyCacheCleared)).show();
+                break;
+        }
+    }
+
+    private void showAccentPicker() {
+        final Context context = getContext();
+        if (context == null) {
+            return;
+        }
+        final CharSequence[] names = new CharSequence[MargeletTheme.ACCENT_NAMES.length];
+        int checked = 0;
+        for (int i = 0; i < names.length; i++) {
+            names[i] = s(MargeletTheme.ACCENT_NAMES[i]);
+            if (MargeletTheme.ACCENT_IDS[i] == MargeletConfig.accentId()) {
+                checked = i;
+            }
+        }
+        new AlertDialog.Builder(context)
+                .setTitle(s(R.string.MargyAccent))
+                .setSingleChoiceItems(names, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    MargeletTheme.setAccent(MargeletTheme.ACCENT_IDS[which]);
+                    if (rootHeader != null) {
+                        rootHeader.invalidate();
+                    }
+                    if (listView != null && listView.adapter != null) {
+                        listView.adapter.update(true);
+                    }
+                    if (parentLayout != null) {
+                        AndroidUtilities.runOnUIThread(() -> parentLayout.rebuildAllFragmentViews(false, false), 80);
+                    }
+                })
+                .setNegativeButton(s(R.string.Cancel), null)
+                .show();
+    }
+
+    /** Шапка меню MGram: стеклянная карточка с вращающейся 3D-иконкой. */
+    private final class MgHeader extends FrameLayout {
+        final MargeletPlane3D plane;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rect = new RectF();
+
+        MgHeader(Context context) {
+            super(context);
+            setWillNotDraw(false);
+            plane = new MargeletPlane3D(context, GlassStyle.accent());
+            plane.setAutoSpin(MargeletConfig.spin3d());
+            addView(plane, LayoutHelper.createFrame(116, 116, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 12, 0, 0));
+
+            final TextView title = new TextView(context);
+            title.setText(MargeletConfig.APP_NAME);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 21);
+            title.setTypeface(AndroidUtilities.bold());
+            title.setGravity(Gravity.CENTER);
+            title.setTextColor(GlassStyle.textPrimary());
+            addView(title, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT,
+                    Gravity.TOP | Gravity.CENTER_HORIZONTAL, 16, 132, 16, 0));
+
+            final TextView subtitle = new TextView(context);
+            subtitle.setText(LocaleController.formatString(R.string.MargyHeroSub, MargeletConfig.shownVersion()));
+            subtitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            subtitle.setGravity(Gravity.CENTER);
+            subtitle.setTextColor(GlassStyle.textSecondary());
+            addView(subtitle, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT,
+                    Gravity.TOP | Gravity.CENTER_HORIZONTAL, 16, 162, 16, 0));
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            final int pad = AndroidUtilities.dp(12);
+            rect.set(pad, AndroidUtilities.dp(6), getWidth() - pad, getHeight() - AndroidUtilities.dp(6));
+            GlassStyle.drawCard(canvas, rect, AndroidUtilities.dp(28));
+            super.onDraw(canvas);
         }
     }
 

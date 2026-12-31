@@ -564,7 +564,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     public void updateColors() {
         actionBar.setTitleColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
         actionBar.setItemsColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText), false);
-        contentView.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
+        if (org.telegram.margelet.GlassStyle.enabled()) {
+            contentView.setBackground(new org.telegram.margelet.GlassStyle.Backdrop());
+        } else {
+            contentView.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
+        }
         titleView.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
         subtitleView.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText));
         searchItem.updateColor();

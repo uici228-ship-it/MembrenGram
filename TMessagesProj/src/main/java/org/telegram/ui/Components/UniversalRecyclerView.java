@@ -442,7 +442,7 @@ public class UniversalRecyclerView extends RecyclerListView {
             },
             UniversalAdapter::isShadow,
             padding, roundRadius,
-            super::drawBackgroundRect,
+            org.telegram.margelet.GlassStyle::drawSectionBackground,
             topPadding
         );
     }

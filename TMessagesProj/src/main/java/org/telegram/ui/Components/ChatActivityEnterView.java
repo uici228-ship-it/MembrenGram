@@ -7282,7 +7282,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 messageEditText.setText(changed);
             }
         }
-        if (allowConfirm && !coolDownPassed && messageEditText != null && org.telegram.messenger.CoolDown.looksHeated(messageEditText.getText())) {
+        if (allowConfirm && !coolDownPassed && org.telegram.messenger.MGram.coolDownEnabled() && messageEditText != null && org.telegram.messenger.CoolDown.looksHeated(messageEditText.getText())) {
             new org.telegram.ui.ActionBar.AlertDialog.Builder(getContext())
                     .setTitle("Остынь")
                     .setMessage("Похоже, сообщение написано на эмоциях. Точно отправить?")

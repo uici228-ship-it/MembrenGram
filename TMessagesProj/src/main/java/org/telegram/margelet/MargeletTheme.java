@@ -16,7 +16,48 @@ import org.telegram.ui.ActionBar.Theme;
  */
 public class MargeletTheme {
 
-    private static final int GREEN_ACCENT_ID = 2;
+    /**
+     * Новый акцент Membren Gram — лавандовый (id 10 в ночной теме). Раньше
+     * здесь был зелёный; id 10 меняет и переключатели, и кнопки, и пузыри.
+     */
+    public static final int DEFAULT_ACCENT_ID = 10;
+
+    /** Набор акцентов для меню Membren Gram: id в теме и название. */
+    public static final int[] ACCENT_IDS = {10, 0, 2, 11};
+    public static final int[] ACCENT_NAMES = {
+            org.telegram.messenger.R.string.MargyAccentLavender,
+            org.telegram.messenger.R.string.MargyAccentOcean,
+            org.telegram.messenger.R.string.MargyAccentMint,
+            org.telegram.messenger.R.string.MargyAccentRose
+    };
+
+    public static String accentName(int accentId) {
+        for (int i = 0; i < ACCENT_IDS.length; i++) {
+            if (ACCENT_IDS[i] == accentId) {
+                return org.telegram.messenger.LocaleController.getString(ACCENT_NAMES[i]);
+            }
+        }
+        return org.telegram.messenger.LocaleController.getString(ACCENT_NAMES[0]);
+    }
+
+    /** Применить выбранный акцент сразу, не дожидаясь перезапуска. */
+    public static void setAccent(int accentId) {
+        try {
+            MargeletConfig.setAccentId(accentId);
+            Theme.ThemeInfo theme = Theme.getCurrentTheme();
+            if (theme == null) {
+                theme = Theme.getTheme("Night");
+            }
+            if (theme == null) {
+                return;
+            }
+            theme.setCurrentAccentId(accentId);
+            Theme.saveThemeAccents(theme, true, false, true, false);
+            Theme.applyTheme(theme);
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+    }
 
     public static void applyOnFirstLaunch() {
         try {
@@ -27,7 +68,7 @@ public class MargeletTheme {
             if (night == null) {
                 return;
             }
-            night.setCurrentAccentId(GREEN_ACCENT_ID);
+            night.setCurrentAccentId(MargeletConfig.accentId());
             Theme.saveThemeAccents(night, true, false, true, false);
             Theme.applyTheme(night);
         } catch (Exception e) {

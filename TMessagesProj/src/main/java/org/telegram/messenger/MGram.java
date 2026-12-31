@@ -27,6 +27,11 @@ public final class MGram {
 
     public static File bannerFile() { return new File(ctx().getFilesDir(), "mgram_banner"); }
 
+    public static boolean hasBanner() { return bannerFile().exists(); }
+
+    /** Сбросить закэшированную картинку: файл баннера поменяли или убрали. */
+    public static void invalidateBanner() { banner = null; bannerStamp = 0; }
+
     public static void drawBanner(Canvas canvas, int width, int height) {
         File f = bannerFile();
         if (!f.exists() || width <= 0 || height <= 0) return;
@@ -47,8 +52,34 @@ public final class MGram {
         canvas.save();
         canvas.clipRect(0, 0, width, height);
         canvas.drawBitmap(banner, m, new Paint(Paint.FILTER_BITMAP_FLAG));
-        canvas.drawColor(0x33000000);
+        canvas.drawColor(0x22000000);
         canvas.restore();
+    }
+
+    /** Обрабатывать исходящие сообщения плагинами MGram. */
+    public static boolean pluginsEnabled() {
+        return prefs().getBoolean("plugins_enabled", true);
+    }
+
+    public static void setPluginsEnabled(boolean on) {
+        prefs().edit().putBoolean("plugins_enabled", on).apply();
+    }
+
+    public static boolean pluginOn(File f) {
+        return prefs().getBoolean("plugin_on_" + f.getName(), true);
+    }
+
+    public static void setPluginOn(File f, boolean on) {
+        prefs().edit().putBoolean("plugin_on_" + f.getName(), on).apply();
+    }
+
+    /** «Остынь»: предупреждать перед отправкой написанного на эмоциях. */
+    public static boolean coolDownEnabled() {
+        return prefs().getBoolean("cooldown_enabled", true);
+    }
+
+    public static void setCoolDownEnabled(boolean on) {
+        prefs().edit().putBoolean("cooldown_enabled", on).apply();
     }
 
     public static File pluginDir() {
@@ -59,10 +90,13 @@ public final class MGram {
 
     /** Плагин: {"name":"...","replace":{"что":"на что"},"suffix":"..."} */
     public static String applyPlugins(String text) {
+        if (!pluginsEnabled()) return text;
         File[] files = pluginDir().listFiles();
         if (files == null || text.isEmpty() || text.startsWith("/")) return text;
+        java.util.Arrays.sort(files, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
         String result = text;
         for (File f : files) {
+            if (!pluginOn(f)) continue;
             try (RandomAccessFile in = new RandomAccessFile(f, "r")) {
                 byte[] data = new byte[(int) in.length()];
                 in.readFully(data);

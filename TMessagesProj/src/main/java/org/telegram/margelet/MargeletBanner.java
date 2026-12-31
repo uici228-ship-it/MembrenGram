@@ -12,6 +12,7 @@ import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.SendMessagesHelper;
 import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.TLRPC;
 
 import java.io.File;
@@ -68,7 +69,17 @@ public class MargeletBanner {
             if (ready != null) {
                 return ready;
             }
-            if (missing.contains(userId) || looking.contains(userId)) {
+            if (missing.contains(userId)) {
+                // Если сервер уже знает, что баннер появился, старый «нет баннера»
+                // больше не правда: даём загрузить картинку заново.
+                final MargyHelperBot.Info known = MargyHelperBot.known(userId);
+                if (known != null && known.banner > 0) {
+                    missing.remove(userId);
+                } else {
+                    return null;
+                }
+            }
+            if (looking.contains(userId)) {
                 return null;
             }
             looking.add(userId);
@@ -221,6 +232,45 @@ public class MargeletBanner {
         } catch (Throwable t) {
             FileLog.e(t);
         }
+    }
+
+    /** Есть ли баннер прямо сейчас: по кэшу или по уже известному ответу сервера. */
+    public static boolean has(long userId) {
+        if (userId <= 0) {
+            return false;
+        }
+        synchronized (pictures) {
+            final Bitmap ready = pictures.get(userId);
+            if (ready != null && !ready.isRecycled()) {
+                return true;
+            }
+        }
+        final MargyHelperBot.Info info = MargyHelperBot.known(userId);
+        return info != null && info.banner > 0;
+    }
+
+    /** Очистить скачанные баннеры: файлы кэша и картинки в памяти. */
+    public static void clearCache() {
+        synchronized (pictures) {
+            pictures.clear();
+            missing.clear();
+            looking.clear();
+            ownMessage.clear();
+        }
+        Utilities.globalQueue.postRunnable(() -> {
+            try {
+                final java.io.File dir = new java.io.File(
+                        org.telegram.messenger.ApplicationLoader.applicationContext.getCacheDir(), "margy_banners");
+                final java.io.File[] files = dir.listFiles();
+                if (files != null) {
+                    for (java.io.File f : files) {
+                        //noinspection ResultOfMethodCallIgnored
+                        f.delete();
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        });
     }
 
     /** Забыть скачанное: свой баннер поменяли — старый показывать нельзя. */

@@ -45,8 +45,8 @@ public class MargeletPlane3D extends View {
     private static final float CAM_Z = 3.4f;
     private static final float TILT = -10f;
 
-    /** Цвет поля по умолчанию — тот же, что у иконки приложения. */
-    private static final int FIELD = 0xFF8DD1B0;
+    /** Цвет поля по умолчанию — новый акцент Membren Gram. */
+    private static final int FIELD = 0xFF8D78E3;
     private static final int WING_LEFT = 0xFFFFFFFF;
     private static final int WING_RIGHT = 0xFFE8EEF8;
     private static final int KEEL = 0xFFCCD5E9;
@@ -78,11 +78,25 @@ public class MargeletPlane3D extends View {
     private float angle;
     private long lastFrame;
     private boolean spinning = true;
+    private boolean autoSpin = true;
     private float lastX;
     private boolean dragging;
+    private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public MargeletPlane3D(Context context) {
-        this(context, FIELD);
+        this(context, GlassStyle.enabled() ? GlassStyle.accent() : FIELD);
+    }
+
+    /** Включает или выключает автоматическое вращение; крутить пальцем можно всегда. */
+    public void setAutoSpin(boolean spin) {
+        autoSpin = spin;
+        spinning = spin && !dragging;
+        lastFrame = 0;
+        invalidate();
+    }
+
+    public boolean isAutoSpin() {
+        return autoSpin;
     }
 
     /**
@@ -115,11 +129,15 @@ public class MargeletPlane3D extends View {
                     // и не срывается в юлу от дрожи руки.
                     angle += (event.getX() - lastX) * 0.5f;
                     lastX = event.getX();
+                    invalidate();
                 }
                 return true;
             default:
                 dragging = false;
-                spinning = true;
+                spinning = autoSpin;
+                if (spinning) {
+                    invalidate();
+                }
                 return true;
         }
     }
@@ -242,8 +260,9 @@ public class MargeletPlane3D extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         final long now = System.currentTimeMillis();
-        if (lastFrame != 0 && spinning) {
-            angle += (now - lastFrame) * 0.04f;
+        final boolean turning = autoSpin || dragging;
+        if (lastFrame != 0 && turning) {
+            angle += (now - lastFrame) * 0.045f;
         }
         lastFrame = now;
         if (angle > 360f) {
@@ -255,6 +274,14 @@ public class MargeletPlane3D extends View {
             return;
         }
         final float cx = w / 2f, cy = h / 2f;
+        // Мягкое сияние под иконкой: в меню она выглядит как стеклянный кулон.
+        final int accent = field;
+        glowPaint.setShader(new android.graphics.RadialGradient(cx, cy, Math.min(w, h) * 0.52f,
+                new int[]{Color.argb(72, Color.red(accent), Color.green(accent), Color.blue(accent)),
+                        0x00000000},
+                new float[]{0f, 1f}, android.graphics.Shader.TileMode.CLAMP));
+        canvas.drawCircle(cx, cy, Math.min(w, h) * 0.52f, glowPaint);
+        glowPaint.setShader(null);
         // Запас на перспективу. Предыдущее значение я взял на глаз, и при
         // развороте верхний угол вылезал за кадр — владелец это увидел.
         // Теперь оно посчитано: максимум проекции по всем углам поворота
@@ -303,7 +330,9 @@ public class MargeletPlane3D extends View {
             }
         }
 
-        postInvalidateOnAnimation();
+        if (turning) {
+            postInvalidateOnAnimation();
+        }
     }
 
     /** Свет сверху-спереди плюс мягкая подсветка снизу: изнанка не чернеет. */

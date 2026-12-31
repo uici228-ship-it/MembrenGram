@@ -414,6 +414,38 @@ public class MargeletConfig {
         prefs().edit().putBoolean("tags_enabled", enabled).apply();
     }
 
+    // ------------------------------------------------------- оформление MGram
+    /** Жидкое стекло в меню и на экранах настроек. Включено по умолчанию. */
+    public static boolean liquidGlass() {
+        return prefs().getBoolean("liquid_glass", true);
+    }
+
+    public static void setLiquidGlass(boolean on) {
+        prefs().edit().putBoolean("liquid_glass", on).apply();
+        try {
+            org.telegram.messenger.LiteMode.toggleFlag(org.telegram.messenger.LiteMode.FLAG_LIQUID_GLASS, on);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Вращающаяся 3D-иконка в меню MGram. */
+    public static boolean spin3d() {
+        return prefs().getBoolean("spin_3d", true);
+    }
+
+    public static void setSpin3d(boolean on) {
+        prefs().edit().putBoolean("spin_3d", on).apply();
+    }
+
+    /** Номер цветового акцента (из набора тем Telegram). */
+    public static int accentId() {
+        return prefs().getInt("accent_id", 10);
+    }
+
+    public static void setAccentId(int id) {
+        prefs().edit().putInt("accent_id", id).apply();
+    }
+
     /**
      * Слышал ли человек мяуканье хоть раз. До этого раздела «Звук» в
      * настройках нет: настраивать то, о существовании чего не знаешь, незачем,

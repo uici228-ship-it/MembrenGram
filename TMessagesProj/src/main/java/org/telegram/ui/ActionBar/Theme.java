@@ -4109,10 +4109,11 @@ public class Theme {
                 if (info.assetName != null && info.accentBaseColor != 0) {
                     String accents = themeConfig.getString("accents_" + info.assetName, null);
                     info.currentAccentId = themeConfig.getInt("accent_current_" + info.assetName, info.firstAccentIsDefault ? DEFALT_THEME_ACCENT_ID : 0);
-                    // Membren Gram: голубой акцент по умолчанию (один раз)
-                    if (!themeConfig.contains("membren_sky_" + info.assetName) && ("Blue".equals(info.name) || "Dark Blue".equals(info.name) || "Day".equals(info.name) || "Night".equals(info.name))) {
-                        info.currentAccentId = 0;
-                        themeConfig.edit().putInt("accent_current_" + info.assetName, 0).putBoolean("membren_sky_" + info.assetName, true).apply();
+                    // MGram: свой акцент по умолчанию (один раз, затем выбор человека не трогаем)
+                    if (!themeConfig.contains("mgram_accent_v2_" + info.assetName) && ("Blue".equals(info.name) || "Dark Blue".equals(info.name) || "Day".equals(info.name) || "Night".equals(info.name))) {
+                        final int mgAccent = org.telegram.margelet.MargeletConfig.accentId();
+                        info.currentAccentId = mgAccent;
+                        themeConfig.edit().putInt("accent_current_" + info.assetName, mgAccent).putBoolean("mgram_accent_v2_" + info.assetName, true).apply();
                     }
                     ArrayList<ThemeAccent> newAccents = new ArrayList<>();
                     if (!TextUtils.isEmpty(accents)) {

@@ -1510,7 +1510,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     protected void onStart() {
         super.onStart();
         // Membren Gram: матовое стекло позади окна (Android 12+)
-        if (android.os.Build.VERSION.SDK_INT >= 31 && getWindow() != null) {
+        if (org.telegram.margelet.MargeletConfig.liquidGlass() && android.os.Build.VERSION.SDK_INT >= 31 && getWindow() != null) {
             getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
             android.view.WindowManager.LayoutParams glass = getWindow().getAttributes();
             glass.setBlurBehindRadius(48);

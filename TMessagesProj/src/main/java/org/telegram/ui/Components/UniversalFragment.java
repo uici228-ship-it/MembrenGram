@@ -52,7 +52,7 @@ public abstract class UniversalFragment extends BaseFragment {
                 );
             }
         };
-        contentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        contentView.setBackground(new org.telegram.margelet.GlassStyle.Backdrop());
 
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, this::onLongClick) {
             @Override
@@ -67,6 +67,12 @@ public abstract class UniversalFragment extends BaseFragment {
                 savedScrollPosition = -1;
             }
         };
+        // фон теперь рисует само стекло, строки не должны закрашивать его белым
+        listView.adapter.setApplyBackground(false);
+        listView.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        listView.setClipToPadding(false);
+        // даже экраны без собственных секций получают стеклянные карточки
+        listView.setSections();
         contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         return fragmentView = contentView;

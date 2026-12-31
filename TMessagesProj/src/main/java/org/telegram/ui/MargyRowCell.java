@@ -13,6 +13,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
@@ -43,23 +44,26 @@ public class MargyRowCell extends LinearLayout implements Theme.Colorable {
         this.resourcesProvider = resourcesProvider;
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
-        setMinimumHeight(dp(56));
-        setPadding(0, dp(12), 0, dp(12));
+        setMinimumHeight(dp(62));
+        setPadding(0, dp(6), 0, dp(6));
 
         iconView = new ImageView(context);
         iconView.setScaleType(ImageView.ScaleType.CENTER);
+        iconView.setPadding(dp(8), dp(8), dp(8), dp(8));
+        iconView.setBackground(org.telegram.margelet.GlassStyle.iconBackground());
 
         LinearLayout texts = new LinearLayout(context);
         texts.setOrientation(VERTICAL);
 
         titleView = new TextView(context);
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        titleView.setTypeface(AndroidUtilities.bold());
         titleView.setSingleLine();
         titleView.setEllipsize(TextUtils.TruncateAt.END);
         texts.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         subtitleView = new TextView(context);
-        subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f);
         subtitleView.setMaxLines(2);
         subtitleView.setEllipsize(TextUtils.TruncateAt.END);
         subtitleView.setLineSpacing(dp(1), 1f);
@@ -77,13 +81,13 @@ public class MargyRowCell extends LinearLayout implements Theme.Colorable {
         switchView.setClickable(false);
 
         if (LocaleController.isRTL) {
-            addView(switchView, LayoutHelper.createLinear(52, 32, Gravity.CENTER_VERTICAL, 16, 0, 0, 0));
-            addView(texts, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 16, 0, 16, 0));
-            addView(iconView, LayoutHelper.createLinear(24, 24, Gravity.CENTER_VERTICAL, 0, 0, 16, 0));
+            addView(switchView, LayoutHelper.createLinear(52, 32, Gravity.CENTER_VERTICAL, 12, 0, 0, 0));
+            addView(texts, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 12, 0, 12, 0));
+            addView(iconView, LayoutHelper.createLinear(38, 38, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
         } else {
-            // отступы списка MD3: 16dp от края, 16dp от значка до текста
-            addView(iconView, LayoutHelper.createLinear(24, 24, Gravity.CENTER_VERTICAL, 16, 0, 0, 0));
-            addView(texts, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 16, 0, 16, 0));
+            // стеклянные карточки: 12dp от края, круглая подложка под значком
+            addView(iconView, LayoutHelper.createLinear(38, 38, Gravity.CENTER_VERTICAL, 12, 0, 0, 0));
+            addView(texts, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 12, 0, 12, 0));
             addView(switchView, LayoutHelper.createLinear(52, 32, Gravity.CENTER_VERTICAL, 0, 0, 16, 0));
             addView(actionDivider, LayoutHelper.createLinear(1, 32, Gravity.CENTER_VERTICAL, 0, 0, 4, 0));
             addView(actionView, LayoutHelper.createLinear(48, 48, Gravity.CENTER_VERTICAL, 0, 0, 8, 0));
@@ -140,7 +144,11 @@ public class MargyRowCell extends LinearLayout implements Theme.Colorable {
     public void updateColors() {
         titleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
         subtitleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2, resourcesProvider));
-        iconView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider), PorterDuff.Mode.SRC_IN));
+        final int iconColor = org.telegram.margelet.GlassStyle.enabled()
+                ? org.telegram.margelet.GlassStyle.accent()
+                : Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider);
+        iconView.setColorFilter(new PorterDuffColorFilter(iconColor, PorterDuff.Mode.SRC_IN));
+        iconView.setBackground(org.telegram.margelet.GlassStyle.iconBackground());
     }
 
     public static class Factory extends UItem.UItemFactory<MargyRowCell> {

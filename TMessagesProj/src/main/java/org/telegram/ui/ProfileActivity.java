@@ -667,10 +667,31 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         return userId == 0 ? null : org.telegram.margelet.MargeletGradient.of(userId, null);
     }
 
-    /** Цвет имени и значков в шапке поверх градиента; 0 — градиента нет, решает тема. */
+    /** Цвет имени и значков в шапке; 0 — ни градиента, ни баннера, решает тема. */
     public int margeletInk() {
         final int[] pair = margeletGradient();
-        return pair == null ? 0 : org.telegram.margelet.MargeletGradient.ink(pair);
+        if (pair != null) {
+            return org.telegram.margelet.MargeletGradient.ink(pair);
+        }
+        // Под баннером шапка всегда тёмная из-за затемнения, поэтому белый
+        // текст читается и в светлой теме. Раньше имя оставалось чёрным.
+        if (hasAnyBanner()) {
+            return Color.WHITE;
+        }
+        return 0;
+    }
+
+    /** Есть ли у профиля баннер: свой локальный или серверный. */
+    private boolean hasLocalBanner() {
+        return userId != 0 && userId == getUserConfig().getClientUserId()
+                && org.telegram.messenger.MGram.hasBanner();
+    }
+
+    private boolean hasAnyBanner() {
+        if (userId == 0) {
+            return false;
+        }
+        return hasLocalBanner() || org.telegram.margelet.MargeletBanner.has(userId);
     }
 
     /** Фон под карточками: градиент, когда придёт, а пока — цвет темы. */
@@ -1524,15 +1545,42 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
          * светлой картинке, и выглядеть это будет виной того, кто поставил
          * баннер, хотя виноваты мы.
          */
+        private void drawBannerScrim(Canvas canvas, int y1) {
+            if (margeletScrim == null) {
+                margeletScrim = new android.graphics.Paint(Paint.ANTI_ALIAS_FLAG);
+            }
+            // Затемнение сверху и снизу: внизу под именем плотнее, сверху
+            // лёгкое, чтобы статус-бар и кнопки меню тоже читались.
+            margeletScrim.setShader(new android.graphics.LinearGradient(0, 0, 0, y1,
+                    new int[]{0x33000000, 0x11000000, 0x77000000},
+                    new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, getMeasuredWidth(), y1, margeletScrim);
+            margeletScrim.setShader(null);
+        }
+
         private void drawMargeletBanner(Canvas canvas, int y1) {
             if (y1 <= 0 || userId == 0) {
                 return;
             }
+            // Свой локальный баннер MGram важнее серверного: рисуем только
+            // один из них, иначе картинки накладываются друг на друга.
+            if (hasLocalBanner()) {
+                margeletApplyBannerInk();
+                org.telegram.messenger.MGram.drawBanner(canvas, getMeasuredWidth(), y1);
+                drawBannerScrim(canvas, y1);
+                return;
+            }
             final android.graphics.Bitmap banner =
-                    org.telegram.margelet.MargeletBanner.of(userId, this::invalidate);
+                    org.telegram.margelet.MargeletBanner.of(userId, () -> {
+                        // Баннер приехал: перерисовываем шапку и сразу перекрашиваем
+                        // имя и иконки, чтобы они не остались чёрными на тёмном.
+                        invalidate();
+                        margeletApplyBannerInk();
+                    });
             if (banner == null || banner.isRecycled()) {
                 return;
             }
+            margeletApplyBannerInk();
             final int width = getMeasuredWidth();
             final float scale = Math.max((float) width / banner.getWidth(),
                     (float) y1 / banner.getHeight());
@@ -1543,11 +1591,30 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             canvas.scale(scale, scale);
             canvas.drawBitmap(banner, 0, 0, null);
             canvas.restore();
-            if (margeletScrim == null) {
-                margeletScrim = new android.graphics.Paint();
-                margeletScrim.setColor(0x55000000);
+            drawBannerScrim(canvas, y1);
+        }
+
+        private boolean bannerInkApplied;
+
+        /** Белые подписи поверх баннера, даже если тема светлая. */
+        private void margeletApplyBannerInk() {
+            if (!hasAnyBanner()) {
+                bannerInkApplied = false;
+                return;
             }
-            canvas.drawRect(0, 0, width, y1, margeletScrim);
+            if (bannerInkApplied) {
+                return;
+            }
+            bannerInkApplied = true;
+            if (nameTextView != null) {
+                if (nameTextView[1] != null) nameTextView[1].setTextColor(Color.WHITE);
+            }
+            if (onlineTextView != null && onlineTextView.length > 1 && onlineTextView[1] != null) {
+                onlineTextView[1].setTextColor(0xD9FFFFFF);
+            }
+            if (actionBar != null) {
+                actionBar.setItemsColor(Color.WHITE, false);
+            }
         }
 
         @Override
@@ -1570,9 +1637,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 drawMargeletGradient(canvas, y1);
                 drawMargeletBanner(canvas, y1);
-                if (userId != 0 && userId == getUserConfig().getClientUserId()) {
-                    org.telegram.messenger.MGram.drawBanner(canvas, getMeasuredWidth(), y1);
-                }
                 if (hasEmoji) {
                     final float loadedScale = emojiLoadedT.set(isEmojiLoaded());
                     boolean shoudIgnore = openAnimationInProgress && playProfileAnimation == 2;
@@ -9841,6 +9905,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             setParentActivityTitle(LocaleController.getString(R.string.Settings));
         }
 
+        if (topView != null) {
+            // баннер могли поменять в MGram, пока профиль был на паузе
+            topView.bannerInkApplied = false;
+            topView.invalidate();
+        }
         updateProfileData(true);
         fixLayout();
         if (nameTextView[1] != null) {
