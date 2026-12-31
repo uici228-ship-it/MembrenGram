@@ -503,16 +503,13 @@ public class MargeletSettingsActivity extends UniversalFragment {
             return;
         }
         final CharSequence[] names = new CharSequence[MargeletTheme.ACCENT_NAMES.length];
-        int checked = 0;
         for (int i = 0; i < names.length; i++) {
-            names[i] = s(MargeletTheme.ACCENT_NAMES[i]);
-            if (MargeletTheme.ACCENT_IDS[i] == MargeletConfig.accentId()) {
-                checked = i;
-            }
+            final boolean selected = MargeletTheme.ACCENT_IDS[i] == MargeletConfig.accentId();
+            names[i] = s(MargeletTheme.ACCENT_NAMES[i]) + (selected ? "  ✓" : "");
         }
         new AlertDialog.Builder(context)
                 .setTitle(s(R.string.MargyAccent))
-                .setSingleChoiceItems(names, checked, (dialog, which) -> {
+                .setItems(names, (dialog, which) -> {
                     dialog.dismiss();
                     MargeletTheme.setAccent(MargeletTheme.ACCENT_IDS[which]);
                     if (rootHeader != null) {
